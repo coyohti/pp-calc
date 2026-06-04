@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PayPal Invoice Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f5;
+      color: #222;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 16px 60px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 560px;
+      padding: 36px 40px;
+      position: relative;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #111;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 32px;
+    }
+
+    /* --- Inputs --- */
+    .inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #555;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap .prefix {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #999;
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 1rem;
+      color: #111;
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus { border-color: #0070ba; }
+
+    .has-prefix input { padding-left: 26px; }
+
+    /* --- Fee note --- */
+    .fee-note {
+      font-size: 0.8rem;
+      color: #888;
+      background: #f9f9f9;
+      border: 1px solid #eee;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+
+    .fee-note strong { color: #555; }
+
+    /* --- Output sections --- */
+    .section {
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #aaa;
+      margin-bottom: 10px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+      gap: 12px;
+    }
+
+    .row:last-child { border-bottom: none; }
+
+    .row-label {
+      font-size: 0.9rem;
+      color: #555;
+      flex: 1;
+    }
+
+    .row-math {
+      font-size: 0.78rem;
+      color: #aaa;
+      white-space: nowrap;
+    }
+
+    .row-value {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #111;
+      white-space: nowrap;
+    }
+
+    /* Highlight boxes */
+    .highlight {
+      background: #f0f7ff;
+      border: 1.5px solid #cce2f8;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .highlight .row {
+      border-bottom: none;
+      padding: 4px 0;
+    }
+
+    .highlight .row-label { color: #333; font-weight: 500; }
+    .highlight .row-value { color: #0070ba; font-size: 1.1rem; font-weight: 600; }
+
+    .highlight-final {
+      background: #f0faf4;
+      border-color: #b2dfc4;
+    }
+
+    .highlight-final .row-value { color: #1a7a3f; font-size: 1.25rem; }
+
+    .divider {
+      border: none;
+      border-top: 1.5px solid #eee;
+      margin: 20px 0;
+    }
+
+    /* Placeholder state */
+    .placeholder { color: #ccc; }
+
+    /* Explanation text */
+    .explanation {
+      font-size: 0.78rem;
+      color: #aaa;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 32px;
+      font-size: 0.75rem;
+      color: #bbb;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .footer a { color: #bbb; }
+
+    /* --- Dark mode toggle button --- */
+    .theme-toggle {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: none;
+      border: 1.5px solid #ddd;
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      color: #888;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .theme-toggle:hover { border-color: #bbb; color: #555; }
+
+    /* --- Dark mode --- */
+    body.dark {
+      background: #1a1a1a;
+      color: #e0e0e0;
+    }
+    body.dark .card {
+      background: #242424;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.4);
+    }
+    body.dark h1 { color: #f0f0f0; }
+    body.dark .subtitle { color: #777; }
+    body.dark label { color: #888; }
+    body.dark input[type="number"],
+    body.dark select {
+      background: #2e2e2e;
+      border-color: #3a3a3a;
+      color: #e0e0e0;
+    }
+    body.dark input[type="number"]:focus,
+    body.dark select:focus { border-color: #3b9de0; }
+    body.dark select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    }
+    body.dark .input-wrap .prefix { color: #666; }
+    body.dark .fee-note,
+    body.dark .fee-desc { color: #777; }
+    body.dark .fee-note { background: #1e1e1e; border-color: #333; }
+    body.dark .section-title { color: #666; }
+    body.dark .row { border-bottom-color: #2e2e2e; }
+    body.dark .row-label { color: #999; }
+    body.dark .row-math { color: #555; }
+    body.dark .row-value { color: #e0e0e0; }
+    body.dark .explanation { color: #666; }
+    body.dark .explanation strong { color: #999; }
+    body.dark .divider { border-top-color: #2e2e2e; }
+    body.dark .highlight { background: #1c2e3f; border-color: #2a4a66; }
+    body.dark .highlight .row-label { color: #bbb; }
+    body.dark .highlight .row-value { color: #5aadee; }
+    body.dark .highlight-final { background: #1a2e22; border-color: #2a5038; }
+    body.dark .highlight-final .row-value { color: #4cc27a; }
+    body.dark .highlight-final .explanation { color: #777; }
+    body.dark #empty-state { color: #444; }
+    body.dark .footer { color: #555; }
+    body.dark .footer a { color: #555; }
+    body.dark .theme-toggle { border-color: #3a3a3a; color: #666; }
+    body.dark .theme-toggle:hover { border-color: #555; color: #aaa; }
+
+    /* --- Fee selector --- */
+    .fee-selector {
+      margin-bottom: 20px;
+    }
+
+    select {
+      width: 100%;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      color: #111;
+      background: #fff;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23aaa' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+
+    select:focus { border-color: #0070ba; }
+
+    .fee-desc {
+      font-size: 0.78rem;
+      color: #999;
+      margin-top: 7px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">☀ Light</button>
+  <h1>PayPal Invoice Calculator</h1>
+  <p class="subtitle">Figure out what to charge so you pocket exactly what you need.</p>
+
+  <!-- Inputs -->
+  <div class="inputs">
+    <div>
+      <label for="hours">Hours</label>
+      <input type="number" id="hours" min="0" step="0.25" placeholder="0" />
+    </div>
+    <div>
+      <label for="rate">Hourly Rate</label>
+      <div class="input-wrap has-prefix">
+        <span class="prefix">$</span>
+        <input type="number" id="rate" min="0" step="0.01" placeholder="0.00" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Fee selector -->
+  <div class="fee-selector">
+    <label for="fee-type">How will your client pay?</label>
+    <select id="fee-type">
+      <option value="standard">PayPal, Venmo, or Credit/Debit Card — 3.49% + $0.49</option>
+      <option value="paylater">Pay Later (PayPal's buy-now-pay-later) — 4.99% + $0.49</option>
+    </select>
+    <p class="fee-desc" id="fee-desc">
+      This is the most common option. PayPal deducts this fee before sending you the money.
+      Not sure? Stick with this one. <a href="https://www.paypal.com/us/business/paypal-business-fees" target="_blank" style="color:#0070ba;">See all PayPal fees →</a>
+    </p>
+  </div>
+
+  <!-- Output -->
+  <div id="output" style="display:none">
+
+    <!-- Step 1 -->
+    <div class="section">
+      <div class="section-title">Step 1 — Your earnings</div>
+      <div class="row">
+        <span class="row-label">Hours × Rate</span>
+        <span class="row-math" id="math-income"></span>
+        <span class="row-value" id="val-income"></span>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="section">
+      <div class="section-title">Step 2 — If you invoice for exactly that amount</div>
+      <div class="row">
+        <span class="row-label">PayPal fee on your earnings</span>
+        <span class="row-math" id="math-fee1"></span>
+        <span class="row-value" id="val-fee1"></span>
+      </div>
+      <div class="row">
+        <span class="row-label">What you'd actually receive</span>
+        <span class="row-math" id="math-first"></span>
+        <span class="row-value" id="val-first"></span>
+      </div>
+      <p class="explanation">You'd be short by <strong id="val-short"></strong> — PayPal took a cut of your invoice total.</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Step 3 -->
+    <div class="section">
+      <div class="section-title">Step 3 — Adjust so you receive exactly what you earned</div>
+      <p class="explanation" style="margin-bottom:12px">
+        To net <strong id="val-income-repeat"></strong> after PayPal's fee, you need to invoice a slightly
+        higher amount. The formula: <em id="formula-text">Invoice = (earnings + $0.49) ÷ (1 − 3.49%)</em>
+      </p>
+      <div class="row">
+        <span class="row-label">Adjusted PayPal fee</span>
+        <span class="row-math" id="math-fee2"></span>
+        <span class="row-value" id="val-fee2"></span>
+      </div>
+      <div class="row">
+        <span class="row-label">Extra vs. simple fee estimate</span>
+        <span class="row-math"></span>
+        <span class="row-value" id="val-diff"></span>
+      </div>
+    </div>
+
+    <!-- Final answer -->
+    <div class="highlight highlight-final">
+      <div class="row">
+        <span class="row-label">Invoice your client this amount</span>
+        <span class="row-value" id="val-final"></span>
+      </div>
+      <p class="explanation" style="color:#555; margin-top:4px">
+        After PayPal deducts <span id="val-fee2-repeat"></span>, you receive exactly <span id="val-income-final"></span>.
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Empty state -->
+  <div id="empty-state" style="text-align:center; padding: 32px 0; color:#ccc; font-size:0.9rem;">
+    Enter your hours and rate above to see the breakdown.
+  </div>
+
+  <div class="footer">
+    Fees based on PayPal's US invoicing rates (as of 2026).<br>
+    <a href="https://www.paypal.com/us/business/paypal-business-fees" target="_blank">Verify current rates at PayPal →</a>
+  </div>
+</div>
+
+<script>
+  const hoursInput  = document.getElementById('hours');
+  const rateInput   = document.getElementById('rate');
+  const feeSelect   = document.getElementById('fee-type');
+  const feeDesc     = document.getElementById('fee-desc');
+  const output      = document.getElementById('output');
+  const emptyState  = document.getElementById('empty-state');
+
+  const FEE_FLAT = 0.49;
+
+  const FEE_TYPES = {
+    standard: {
+      pct: 0.0349,
+      label: '3.49%',
+      desc: 'This is the most common option. PayPal deducts this fee before sending you the money. Not sure? Stick with this one.'
+    },
+    paylater: {
+      pct: 0.0499,
+      label: '4.99%',
+      desc: "Your client chose PayPal's Pay Later (buy-now-pay-later) option. PayPal charges you a higher fee for this payment type."
+    }
+  };
+
+  function fmt(n) {
+    return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function pct(n) {
+    return (n * 100).toFixed(2).replace(/\.00$/, '') + '%';
+  }
+
+  function updateFeeDesc() {
+    const type = FEE_TYPES[feeSelect.value];
+    feeDesc.innerHTML = type.desc + ' <a href="https://www.paypal.com/us/business/paypal-business-fees" target="_blank" style="color:#0070ba;">See all PayPal fees →</a>';
+    calculate();
+  }
+
+  function calculate() {
+    const hours   = parseFloat(hoursInput.value);
+    const rate    = parseFloat(rateInput.value);
+    const feeType = FEE_TYPES[feeSelect.value];
+    const FEE_PCT = feeType.pct;
+    const feeLabel = feeType.label;
+
+    if (!hours || !rate || hours <= 0 || rate <= 0) {
+      output.style.display = 'none';
+      emptyState.style.display = 'block';
+      return;
+    }
+
+    output.style.display = 'block';
+    emptyState.style.display = 'none';
+
+    // Step 1
+    const income = hours * rate;
+
+    // Step 2 — fee on the invoiced amount (= income)
+    const fee1     = income * FEE_PCT + FEE_FLAT;
+    const received = income - fee1;
+    const shortfall = fee1; // same as income - received
+
+    // Step 3 — adjusted invoice so you net exactly income
+    // invoice × (1 - FEE_PCT) - FEE_FLAT = income
+    // invoice = (income + FEE_FLAT) / (1 - FEE_PCT)
+    const finalInvoice = (income + FEE_FLAT) / (1 - FEE_PCT);
+    const fee2 = finalInvoice * FEE_PCT + FEE_FLAT;
+    const diff = fee2 - fee1;
+
+    // Fill in values
+    document.getElementById('math-income').textContent = `${hours} hrs × ${fmt(rate)}`;
+    document.getElementById('val-income').textContent  = fmt(income);
+
+    document.getElementById('math-fee1').textContent  = `${fmt(income)} × ${feeLabel} + $0.49`;
+    document.getElementById('val-fee1').textContent   = fmt(fee1);
+    document.getElementById('math-first').textContent = `${fmt(income)} − ${fmt(fee1)}`;
+    document.getElementById('val-first').textContent  = fmt(received);
+    document.getElementById('val-short').textContent  = fmt(shortfall);
+
+    document.getElementById('val-income-repeat').textContent = fmt(income);
+    document.getElementById('formula-text').textContent      = `Invoice = (earnings + $0.49) ÷ (1 − ${feeLabel})`;
+    document.getElementById('math-fee2').textContent         = `${fmt(finalInvoice)} × ${feeLabel} + $0.49`;
+    document.getElementById('val-fee2').textContent          = fmt(fee2);
+    document.getElementById('val-diff').textContent          = `+${fmt(diff)}`;
+
+    document.getElementById('val-final').textContent        = fmt(finalInvoice);
+    document.getElementById('val-fee2-repeat').textContent  = fmt(fee2);
+    document.getElementById('val-income-final').textContent = fmt(income);
+  }
+
+  hoursInput.addEventListener('input', calculate);
+  rateInput.addEventListener('input', calculate);
+  feeSelect.addEventListener('change', updateFeeDesc);
+
+  // Dark mode toggle — no storage, just in-memory state
+  const toggleBtn = document.getElementById('theme-toggle');
+  let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+  function applyTheme() {
+    document.body.classList.toggle('dark', dark);
+    toggleBtn.textContent = dark ? '☀ Light' : '☾ Dark';
+  }
+
+  applyTheme(); // honour OS preference on load
+
+  toggleBtn.addEventListener('click', () => {
+    dark = !dark;
+    applyTheme();
+  });
+</script>
+</body>
+</html>
